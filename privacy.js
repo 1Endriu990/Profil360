@@ -2,6 +2,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     let adminUnlocked = false;
     const originalShowView = window.showView;
+    const originalRenderAdmin = window.renderAdmin;
 
     window.showView = function (view) {
       if (view === 'admin' && typeof owner === 'function' && owner() && !adminUnlocked) {
@@ -13,6 +14,50 @@
         adminUnlocked = true;
       }
       return originalShowView(view);
+    };
+
+    window.renderAdmin = async function () {
+      if (!owner()) return originalRenderAdmin();
+
+      const { data, error } = await db.rpc('list_admin_participants', {
+        p_study_id: state.study.id
+      });
+
+      originalRenderAdmin();
+      if (error) {
+        if (typeof toastMsg === 'function') toastMsg('Nie udało się pobrać kodów uczestników');
+        return;
+      }
+
+      const codes = new Map((data || []).map(person => [person.id, person.code]));
+      const cards = [...document.querySelectorAll('#peopleAdmin .person-card')];
+
+      cards.forEach((card, index) => {
+        const person = state.people[index];
+        const code = person ? codes.get(person.id) : null;
+        if (!person || !code) return;
+
+        const info = card.querySelector('.person-top > div');
+        if (!info || info.querySelector('.admin-code-line')) return;
+
+        const line = document.createElement('div');
+        line.className = 'admin-code-line';
+        line.style.marginTop = '9px';
+        line.innerHTML = `<span class="small muted">Kod uczestnika:</span> <span class="code">${E(code)}</span> `;
+
+        const copy = document.createElement('button');
+        copy.className = 'ghost';
+        copy.style.padding = '6px 9px';
+        copy.style.marginLeft = '7px';
+        copy.textContent = 'Kopiuj kod';
+        copy.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(code);
+          if (typeof toastMsg === 'function') toastMsg(`Skopiowano kod dla: ${person.name}`);
+        });
+
+        line.appendChild(copy);
+        info.appendChild(line);
+      });
     };
 
     window.setupReports = async function () {
