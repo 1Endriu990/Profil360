@@ -4,4 +4,4 @@ window.APP_CONFIG = {
   AI_FUNCTION_NAME: "generate-profile"
 };
 
-document.write('<script src="./privacy.js?v=20260723-1"><\/script>');
+document.write('<script src="./privacy.js?v=20260723-2"><\/script>');
